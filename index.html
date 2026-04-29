@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Casa Mira</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root {
+  --bg: #F8F7F4;
+  --surface: #FFFFFF;
+  --surface-2: #F2F0EC;
+  --text: #18181B;
+  --text-2: #71717A;
+  --text-3: #A1A1AA;
+  --border: #E4E4E7;
+  --border-2: #F0EFF0;
+  --accent: #D4651A;
+  --accent-light: #FEF0E7;
+  --accent-dark: #A84E13;
+  --green: #16A34A;
+  --green-light: #DCFCE7;
+  --green-dark: #15803D;
+  --blue: #2563EB;
+  --blue-light: #DBEAFE;
+  --blue-dark: #1D4ED8;
+  --purple: #7C3AED;
+  --purple-light: #EDE9FE;
+  --purple-dark: #6D28D9;
+  --yellow: #CA8A04;
+  --yellow-light: #FEF9C3;
+  --yellow-dark: #A16207;
+  --red: #DC2626;
+  --sidebar-w: 220px;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'Inter', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; font-size: 14px; }
+.sidebar { position: fixed; left: 0; top: 0; bottom: 0; width: var(--sidebar-w); background: var(--surface); border-right: 1px solid var(--border); display: flex; flex-direction: column; z-index: 100; transition: transform 0.25s; }
+.sidebar-brand { padding: 22px 18px 16px; border-bottom: 1px solid var(--border-2); }
+.brand-mark { display: flex; align-items: center; gap: 10px; }
+.brand-dot { width: 30px; height: 30px; border-radius: 8px; background: var(--accent); display: flex; align-items: center; justify-content: center; color: white; font-family: 'Syne', sans-serif; font-weight: 700; font-size: 13px; }
+.brand-name { font-family: 'Syne', sans-serif; font-size: 16px; font-weight: 700; color: var(--text); letter-spacing: -0.3px; }
+.brand-name span { color: var(--accent); }
+.sidebar-nav { flex: 1; padding: 10px 10px; overflow-y: auto; }
+.nav-label { font-size: 10px; font-weight: 500; color: var(--text-3); letter-spacing: 0.08em; text-transform: uppercase; padding: 0 10px; margin: 18px 0 5px; display: block; }
+.nav-label:first-child { margin-top: 6px; }
+.nav-item { display: flex; align-items: center; gap: 9px; padding: 8px 10px; border-radius: 8px; cursor: pointer; font-size: 13px; color: var(--text-2); transition: all 0.12s; margin-bottom: 1px; border: none; background: none; width: 100%; text-align: left; font-family: 'Inter', sans-serif; }
+.nav-item:hover { background: var(--surface-2); color: var(--text); }
+.nav-item.active { background: var(--accent-light); color: var(--accent-dark); font-weight: 500; }
+.nav-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--border); flex-shrink: 0; }
+.nav-item.active .nav-dot { background: var(--accent); }
+.sidebar-footer { padding: 12px 18px; border-top: 1px solid var(--border-2); }
+.saving-msg { font-size: 11px; color: var(--text-3); opacity: 0; transition: opacity 0.3s; }
+.saving-msg.show { opacity: 1; }
+.mobile-header { display: none; background: var(--surface); border-bottom: 1px solid var(--border); padding: 12px 18px; position: sticky; top: 0; z-index: 200; align-items: center; justify-content: space-between; }
+.mobile-brand { font-family: 'Syne', sans-serif; font-size: 16px; font-weight: 700; }
+.mobile-brand span { color: var(--accent); }
+.hamburger { background: none; border: 1px solid var(--border); border-radius: 7px; cursor: pointer; padding: 5px 9px; font-size: 14px; color: var(--text); }
+.mobile-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.3); z-index: 99; }
+.main { margin-left: var(--sidebar-w); min-height: 100vh; }
+.content { padding: 30px 34px; max-width: 800px; }
+.page { display: none; }
+.page.active { display: block; }
+.page-header { margin-bottom: 26px; }
+.page-title { font-family: 'Syne', sans-serif; font-size: 22px; font-weight: 700; color: var(--text); letter-spacing: -0.4px; }
+.page-sub { font-size: 13px; color: var(--text-3); margin-top: 3px; }
+.stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; margin-bottom: 26px; }
+.stat-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; cursor: pointer; transition: border-color 0.12s; }
+.stat-card:hover { border-color: var(--accent); }
+.stat-emoji { font-size: 18px; margin-bottom: 8px; }
+.stat-label { font-size: 11px; color: var(--text-3); font-weight: 500; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 4px; }
+.stat-val { font-family: 'Syne', sans-serif; font-size: 26px; font-weight: 700; color: var(--text); }
+.section-title { font-family: 'Syne', sans-serif; font-size: 14px; font-weight: 600; color: var(--text); margin-bottom: 12px; }
+.sep { height: 1px; background: var(--border-2); margin: 26px 0; }
+.btn { font-family: 'Inter', sans-serif; cursor: pointer; border-radius: 8px; font-size: 13px; font-weight: 500; transition: all 0.12s; display: inline-flex; align-items: center; gap: 5px; }
+.btn-primary { background: var(--accent); color: white; border: none; padding: 9px 18px; }
+.btn-primary:hover { background: var(--accent-dark); }
+.btn-secondary { background: var(--surface); color: var(--text); border: 1px solid var(--border); padding: 7px 13px; }
+.btn-secondary:hover { background: var(--surface-2); }
+.btn-ghost { background: none; border: none; color: var(--text-3); padding: 5px 8px; font-size: 12px; cursor: pointer; }
+.btn-ghost:hover { color: var(--red); }
+.btn-sm { padding: 6px 11px; font-size: 12px; }
+.form-box { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 18px; margin-bottom: 20px; }
+.form-group { margin-bottom: 12px; }
+.form-label { font-size: 12px; color: var(--text-2); margin-bottom: 5px; display: block; font-weight: 500; }
+.form-input { width: 100%; font-size: 13px; padding: 8px 11px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); color: var(--text); font-family: 'Inter', sans-serif; outline: none; transition: border-color 0.12s; }
+.form-input:focus { border-color: var(--accent); background: var(--surface); }
+.form-textarea { width: 100%; font-size: 13px; padding: 9px 11px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); color: var(--text); font-family: 'Inter', sans-serif; resize: vertical; min-height: 80px; outline: none; transition: border-color 0.12s; }
+.form-textarea:focus { border-color: var(--accent); background: var(--surface); }
+.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.form-actions { display: flex; gap: 8px; margin-top: 14px; }
+.item-list { display: flex; flex-direction: column; gap: 8px; }
+.item-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; transition: border-color 0.12s; }
+.item-card:hover { border-color: rgba(212,101,26,0.3); }
+.item-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.item-name { font-size: 14px; font-weight: 500; color: var(--text); }
+.item-meta { font-size: 12px; color: var(--text-3); margin-top: 3px; }
+.item-body { font-size: 13px; color: var(--text-2); margin-top: 10px; line-height: 1.6; white-space: pre-wrap; }
+.item-actions { display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap; align-items: center; }
+.empty-state { text-align: center; padding: 40px 20px; color: var(--text-3); }
+.empty-icon { font-size: 26px; margin-bottom: 8px; opacity: 0.5; }
+.empty-text { font-size: 13px; }
+.pill { font-size: 11px; padding: 3px 9px; border-radius: 20px; font-weight: 500; white-space: nowrap; }
+.pill-orange { background: var(--accent-light); color: var(--accent-dark); }
+.pill-green { background: var(--green-light); color: var(--green-dark); }
+.pill-blue { background: var(--blue-light); color: var(--blue-dark); }
+.pill-purple { background: var(--purple-light); color: var(--purple-dark); }
+.pill-yellow { background: var(--yellow-light); color: var(--yellow-dark); }
+.pill-gray { background: var(--surface-2); color: var(--text-2); }
+.filter-row { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; }
+.filter-btn { font-size: 12px; padding: 5px 12px; border-radius: 20px; border: 1px solid var(--border); background: var(--surface); color: var(--text-2); cursor: pointer; transition: all 0.12s; font-family: 'Inter', sans-serif; }
+.filter-btn:hover { background: var(--surface-2); }
+.filter-btn.active { background: var(--accent); border-color: var(--accent); color: white; font-weight: 500; }
+.recent-item { display: flex; align-items: center; gap: 12px; padding: 10px 13px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; margin-bottom: 6px; }
+.recent-bar { width: 3px; height: 32px; border-radius: 3px; flex-shrink: 0; }
+.recent-name { font-size: 13px; font-weight: 500; color: var(--text); }
+.recent-meta { font-size: 11px; color: var(--text-3); margin-top: 2px; }
+.fmt-steps { background: var(--surface-2); border-radius: 12px; padding: 16px; margin-bottom: 16px; }
+.fmt-step { display: flex; gap: 11px; margin-bottom: 12px; }
+.fmt-step:last-child { margin-bottom: 0; }
+.step-num { width: 21px; height: 21px; border-radius: 50%; background: var(--accent); color: white; font-size: 11px; font-weight: 600; display: flex; align-items: center; justify-content: center; flex-shrink: 0; margin-top: 1px; }
+.step-label { font-size: 13px; font-weight: 500; color: var(--text); margin-bottom: 2px; }
+.step-desc { font-size: 12px; color: var(--text-2); line-height: 1.5; }
+.guion-preview { font-size: 13px; color: var(--text-2); margin-top: 10px; line-height: 1.6; max-height: 72px; overflow: hidden; position: relative; }
+.guion-preview::after { content: ''; position: absolute; bottom: 0; left: 0; right: 0; height: 24px; background: linear-gradient(transparent, white); }
+.guion-full { font-size: 13px; color: var(--text-2); margin-top: 10px; line-height: 1.7; white-space: pre-wrap; background: var(--surface-2); padding: 12px; border-radius: 8px; display: none; }
+.toast { position: fixed; bottom: 20px; right: 20px; background: var(--text); color: white; padding: 10px 16px; border-radius: 10px; font-size: 13px; font-weight: 500; opacity: 0; transform: translateY(8px); transition: all 0.25s; z-index: 999; pointer-events: none; }
+.toast.show { opacity: 1; transform: translateY(0); }
+@media (max-width: 768px) {
+  .sidebar { transform: translateX(-100%); }
+  .sidebar.open { transform: translateX(0); box-shadow: 4px 0 20px rgba(0,0,0,0.12); }
+  .mobile-header { display: flex; }
+  .mobile-overlay.show { display: block; }
+  .main { margin-left: 0; }
+  .content { padding: 18px 16px; }
+  .form-row { grid-template-columns: 1fr; }
+  .stat-grid { grid-template-columns: repeat(2, 1fr); }
+}
+</style>
+</head>
+<body>
+
+<div class="mobile-header">
+  <div class="mobile-brand">Casa <span>Mira</span></div>
+  <button class="hamburger" onclick="toggleSidebar()">☰</button>
+</div>
+<div class="mobile-overlay" id="overlay" onclick="closeSidebar()"></div>
+
+<div class="sidebar" id="sidebar">
+  <div class="sidebar-brand">
+    <div class="brand-mark">
+      <div class="brand-dot">CM</div>
+      <div class="brand-name">Casa <span>Mira</span></div>
+    </div>
+  </div>
+  <nav class="sidebar-nav">
+    <span class="nav-label">General</span>
+    <button class="nav-item active" onclick="nav('resumen')"><span class="nav-dot"></span>Resumen</button>
+    <button class="nav-item" onclick="nav('agenda')"><span class="nav-dot"></span>Agenda</button>
+    <button class="nav-item" onclick="nav('plan')"><span class="nav-dot"></span>Plan semanal</button>
+    <span class="nav-label">Recetas</span>
+    <button class="nav-item" onclick="nav('recetas-hechas')"><span class="nav-dot"></span>Hechas</button>
+    <button class="nav-item" onclick="nav('recetas-pendientes')"><span class="nav-dot"></span>Por hacer</button>
+    <span class="nav-label">Contenido</span>
+    <button class="nav-item" onclick="nav('guiones')"><span class="nav-dot"></span>Guiones</button>
+    <span class="nav-label">Salir</span>
+    <button class="nav-item" onclick="nav('restaurantes')"><span class="nav-dot"></span>Restaurantes</button>
+    <span class="nav-label">Eventos</span>
+    <button class="nav-item" onclick="nav('eventos')"><span class="nav-dot"></span>Eventos</button>
+  </nav>
+  <div class="sidebar-footer">
+    <div class="saving-msg" id="saving-msg">Guardando...</div>
+  </div>
+</div>
+
+<div class="main"><div class="content">
+
+<div class="page active" id="page-resumen">
+  <div class="page-header"><div class="page-title">Resumen</div><div class="page-sub">Tu archivo de Casa Mira</div></div>
+  <div class="stat-grid">
+    <div class="stat-card" onclick="nav('recetas-hechas')"><div class="stat-emoji">🍳</div><div class="stat-label">Recetas hechas</div><div class="stat-val" id="cnt-hechas">–</div></div>
+    <div class="stat-card" onclick="nav('recetas-pendientes')"><div class="stat-emoji">💡</div><div class="stat-label">Por hacer</div><div class="stat-val" id="cnt-pendientes">–</div></div>
+    <div class="stat-card" onclick="nav('guiones')"><div class="stat-emoji">🎙</div><div class="stat-label">Guiones</div><div class="stat-val" id="cnt-guiones">–</div></div>
+    <div class="stat-card" onclick="nav('restaurantes')"><div class="stat-emoji">📍</div><div class="stat-label">Restaurantes</div><div class="stat-val" id="cnt-restaurantes">–</div></div>
+    <div class="stat-card" onclick="nav('eventos')"><div class="stat-emoji">✦</div><div class="stat-label">Eventos</div><div class="stat-val" id="cnt-eventos">–</div></div>
+  </div>
+  <div class="section-title">Últimas entradas</div>
+  <div id="recent-list"></div>
+</div>
+
+<div class="page" id="page-agenda">
+  <div class="page-header"><div class="page-title">Agenda</div><div class="page-sub">Tareas, recordatorios y publicaciones</div></div>
+  <div class="form-box">
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">Fecha</label><input type="date" class="form-input" id="ag-fecha" /></div>
+      <div class="form-group"><label class="form-label">Tipo</label>
+        <select class="form-input" id="ag-tipo">
+          <option value="tarea">Tarea</option><option value="publicacion">Publicación</option><option value="evento">Evento</option><option value="compras">Compras</option><option value="nota">Nota</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-group"><label class="form-label">Descripción</label><input type="text" class="form-input" id="ag-desc" placeholder="Qué tienes que hacer o recordar..." /></div>
+    <div class="form-actions"><button class="btn btn-primary" onclick="saveAgenda()">Añadir</button></div>
+  </div>
+  <div id="agenda-list"></div>
+</div>
+
+<div class="page" id="page-plan">
+  <div class="page-header"><div class="page-title">Plan semanal</div><div class="page-sub">Tu calendario de contenido para Instagram</div></div>
+  <div class="form-box">
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">Día</label>
+        <select class="form-input" id="pl-dia">
+          <option>Lunes</option><option>Martes</option><option>Miércoles</option><option>Jueves</option><option>Viernes</option><option>Sábado</option><option>Domingo</option>
+        </select>
+      </div>
+      <div class="form-group"><label class="form-label">Tipo</label>
+        <select class="form-input" id="pl-tipo">
+          <option value="reel">Reel</option><option value="post">Post / Carrusel</option><option value="story">Historia</option><option value="evento">Evento</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-group"><label class="form-label">Contenido</label><textarea class="form-textarea" id="pl-contenido" placeholder="Qué vas a publicar, qué receta, qué historia..."></textarea></div>
+    <div class="form-actions"><button class="btn btn-primary" onclick="savePlan()">Añadir al plan</button></div>
+  </div>
+  <div id="plan-list"></div>
+</div>
+
+<div class="page" id="page-recetas-hechas">
+  <div class="page-header"><div class="page-title">Recetas hechas</div><div class="page-sub">Las recetas que ya has cocinado</div></div>
+  <div class="form-box">
+    <div class="form-group"><label class="form-label">Nombre de la receta</label><input type="text" class="form-input" id="rh-nombre" placeholder="Ej: Shakshuka clásica" /></div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">Fecha</label><input type="date" class="form-input" id="rh-fecha" /></div>
+      <div class="form-group"><label class="form-label">¿Publicada en Instagram?</label>
+        <select class="form-input" id="rh-publicada"><option value="si">Sí</option><option value="no">No</option></select>
+      </div>
+    </div>
+    <div class="form-group"><label class="form-label">Notas</label><textarea class="form-textarea" id="rh-notas" placeholder="Ingredientes clave, variaciones, qué cambiarías..."></textarea></div>
+    <div class="form-actions"><button class="btn btn-primary" onclick="saveRecetaHecha()">Guardar receta</button></div>
+  </div>
+  <div id="recetas-hechas-list"></div>
+</div>
+
+<div class="page" id="page-recetas-pendientes">
+  <div class="page-header"><div class="page-title">Por hacer</div><div class="page-sub">Ideas de recetas que quieres cocinar</div></div>
+  <div class="form-box">
+    <div class="form-group"><label class="form-label">Idea de receta</label><input type="text" class="form-input" id="rp-nombre" placeholder="Ej: Hummus de garbanzo pedrosillano con pimentón ahumado" /></div>
+    <div class="form-group"><label class="form-label">Inspiración o notas</label><textarea class="form-textarea" id="rp-notas" placeholder="De dónde viene la idea, ingredientes que quieres probar..."></textarea></div>
+    <div class="form-actions"><button class="btn btn-primary" onclick="saveRecetaPendiente()">Guardar idea</button></div>
+  </div>
+  <div id="recetas-pendientes-list"></div>
+</div>
+
+<div class="page" id="page-guiones">
+  <div class="page-header"><div class="page-title">Guiones</div><div class="page-sub">Voiceovers guardados para tus Reels</div></div>
+  <div class="form-box">
+    <div class="form-group"><label class="form-label">Título o receta</label><input type="text" class="form-input" id="gu-titulo" placeholder="Ej: Guión Shakshuka" /></div>
+    <div class="form-group"><label class="form-label">Guión completo</label><textarea class="form-textarea" id="gu-texto" placeholder="Pega aquí el guión voiceover..." style="min-height:120px;"></textarea></div>
+    <div class="form-actions"><button class="btn btn-primary" onclick="saveGuion()">Guardar guión</button></div>
+  </div>
+  <div id="guiones-list"></div>
+</div>
+
+<div class="page" id="page-restaurantes">
+  <div class="page-header"><div class="page-title">Restaurantes</div><div class="page-sub">A la Mesa — por probar y visitados</div></div>
+  <div class="form-box">
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">Nombre</label><input type="text" class="form-input" id="re-nombre" placeholder="Ej: Bait Al Wakeel" /></div>
+      <div class="form-group"><label class="form-label">Ciudad</label><input type="text" class="form-input" id="re-ciudad" placeholder="Ej: Madrid" /></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">Tipo de cocina</label><input type="text" class="form-input" id="re-tipo" placeholder="Ej: Árabe, Libanés..." /></div>
+      <div class="form-group"><label class="form-label">Estado</label>
+        <select class="form-input" id="re-estado"><option value="pendiente">Por probar</option><option value="visitado">Visitado</option><option value="publicado">Publicado en IG</option></select>
+      </div>
+    </div>
+    <div class="form-group"><label class="form-label">Notas</label><textarea class="form-textarea" id="re-notas" placeholder="Qué probé, qué destacaría, qué me inspiró..."></textarea></div>
+    <div class="form-actions"><button class="btn btn-primary" onclick="saveRestaurante()">Guardar</button></div>
+  </div>
+  <div class="filter-row">
+    <button class="filter-btn active" onclick="filterResto('todos',this)">Todos</button>
+    <button class="filter-btn" onclick="filterResto('pendiente',this)">Por probar</button>
+    <button class="filter-btn" onclick="filterResto('visitado',this)">Visitados</button>
+    <button class="filter-btn" onclick="filterResto('publicado',this)">Publicados</button>
+  </div>
+  <div id="restaurantes-list"></div>
+  <div class="sep"></div>
+  <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px;">
+    <span style="font-family:'Syne',sans-serif;font-size:17px;font-weight:700;">A la Mesa</span>
+    <span class="pill pill-orange">Formato Casa Mira</span>
+  </div>
+  <div class="fmt-steps">
+    <div class="fmt-step"><div class="step-num">1</div><div><div class="step-label">Antes — la llegada</div><div class="step-desc">Foto del sitio. Texto fijo: "A la Mesa · [nombre] · [ciudad]". Encuesta: ¿habéis estado aquí?</div></div></div>
+    <div class="fmt-step"><div class="step-num">2</div><div><div class="step-label">El plato con tu voz</div><div class="step-desc">Foto del plato más llamativo. Tu opinión real: técnica, punto, lo que harías diferente.</div></div></div>
+    <div class="fmt-step"><div class="step-num">3</div><div><div class="step-label">El cierre</div><div class="step-desc">Criterios: Producto · Técnica · Alma. Conecta la visita con tu próxima receta de Casa Mira.</div></div></div>
+  </div>
+</div>
+
+<div class="page" id="page-eventos">
+  <div class="page-header"><div class="page-title">Eventos</div><div class="page-sub">Planifica tus eventos culinarios</div></div>
+  <div class="form-box">
+    <div class="form-group"><label class="form-label">Nombre del evento</label><input type="text" class="form-input" id="ev-nombre" placeholder="Ej: Cena degustación Medio Oriente" /></div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">Fecha</label><input type="date" class="form-input" id="ev-fecha" /></div>
+      <div class="form-group"><label class="form-label">Estado</label>
+        <select class="form-input" id="ev-estado"><option value="idea">Idea</option><option value="planificando">Planificando</option><option value="confirmado">Confirmado</option><option value="realizado">Realizado</option></select>
+      </div>
+    </div>
+    <div class="form-group"><label class="form-label">Descripción y notas</label><textarea class="form-textarea" id="ev-desc" placeholder="Concepto, menú, aforo, lugar, precio..."></textarea></div>
+    <div class="form-actions"><button class="btn btn-primary" onclick="saveEvento()">Guardar evento</button></div>
+  </div>
+  <div id="eventos-list"></div>
+</div>
+
+</div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+const sb = supabase.createClient(
+  'https://pnpxognpauqjmrxzdzsr.supabase.co',
+  'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBucHhvZ25wYXVxam1yeHpkenNyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzc0NjE4NjQsImV4cCI6MjA5MzAzNzg2NH0.wd78DFfNfWYHCfEDse1wLxb7cU-GewYkZArkQqmULWI'
+);
+let restoFilter = 'todos', savingTimer = null;
+
+function showSaving() { const e=document.getElementById('saving-msg'); e.classList.add('show'); clearTimeout(savingTimer); savingTimer=setTimeout(()=>e.classList.remove('show'),1500); }
+function showToast(msg) { const e=document.getElementById('toast'); e.textContent=msg; e.classList.add('show'); setTimeout(()=>e.classList.remove('show'),2500); }
+function toggleSidebar() { document.getElementById('sidebar').classList.toggle('open'); document.getElementById('overlay').classList.toggle('show'); }
+function closeSidebar() { document.getElementById('sidebar').classList.remove('open'); document.getElementById('overlay').classList.remove('show'); }
+function pill(t,c) { return `<span class="pill pill-${c}">${t}</span>`; }
+function fmt(d) { if(!d) return ''; return new Date(d).toLocaleDateString('es-ES',{day:'numeric',month:'short',year:'numeric'}); }
+function empty(icon,msg) { return `<div class="empty-state"><div class="empty-icon">${icon}</div><div class="empty-text">${msg}</div></div>`; }
+
+function nav(page) {
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  document.getElementById('page-'+page).classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(n=>{ if(n.getAttribute('onclick')&&n.getAttribute('onclick').includes("'"+page+"'")) n.classList.add('active'); });
+  ({resumen:loadResumen,agenda:loadAgenda,plan:loadPlan,'recetas-hechas':loadRecetasHechas,'recetas-pendientes':loadRecetasPendientes,guiones:loadGuiones,restaurantes:loadRestaurantes,eventos:loadEventos})[page]?.();
+  closeSidebar();
+}
+
+async function loadResumen() {
+  const tables=['recetas_hechas','recetas_pendientes','guiones','restaurantes','eventos'];
+  const ids=['cnt-hechas','cnt-pendientes','cnt-guiones','cnt-restaurantes','cnt-eventos'];
+  const counts=await Promise.all(tables.map(t=>sb.from(t).select('*',{count:'exact',head:true})));
+  counts.forEach((r,i)=>document.getElementById(ids[i]).textContent=r.count||0);
+  const [rh,rp,gu,re,ev]=await Promise.all([
+    sb.from('recetas_hechas').select('id,nombre,created_at').order('created_at',{ascending:false}).limit(3),
+    sb.from('recetas_pendientes').select('id,nombre,created_at').order('created_at',{ascending:false}).limit(2),
+    sb.from('guiones').select('id,titulo,created_at').order('created_at',{ascending:false}).limit(2),
+    sb.from('restaurantes').select('id,nombre,ciudad,created_at').order('created_at',{ascending:false}).limit(2),
+    sb.from('eventos').select('id,nombre,created_at').order('created_at',{ascending:false}).limit(2),
+  ]);
+  const colorMap={receta:'#16A34A',idea:'#D4651A',guión:'#7C3AED',restaurante:'#2563EB',evento:'#DB2777'};
+  const all=[
+    ...(rh.data||[]).map(r=>({name:r.nombre,tipo:'receta',date:r.created_at})),
+    ...(rp.data||[]).map(r=>({name:r.nombre,tipo:'idea',date:r.created_at})),
+    ...(gu.data||[]).map(r=>({name:r.titulo,tipo:'guión',date:r.created_at})),
+    ...(re.data||[]).map(r=>({name:r.nombre+(r.ciudad?' · '+r.ciudad:''),tipo:'restaurante',date:r.created_at})),
+    ...(ev.data||[]).map(r=>({name:r.nombre,tipo:'evento',date:r.created_at})),
+  ].sort((a,b)=>new Date(b.date)-new Date(a.date)).slice(0,8);
+  const el=document.getElementById('recent-list');
+  if(!all.length){el.innerHTML=empty('◈','Aún no hay entradas. Empieza añadiendo una receta.');return;}
+  el.innerHTML=all.map(item=>`<div class="recent-item"><div class="recent-bar" style="background:${colorMap[item.tipo]};"></div><div><div class="recent-name">${item.name}</div><div class="recent-meta">${item.tipo} · ${fmt(item.date)}</div></div></div>`).join('');
+}
+
+async function saveAgenda() {
+  const desc=document.getElementById('ag-desc').value.trim(); if(!desc)return;
+  await sb.from('agenda').insert({fecha:document.getElementById('ag-fecha').value||new Date().toISOString().split('T')[0],tipo:document.getElementById('ag-tipo').value,descripcion:desc});
+  document.getElementById('ag-desc').value=''; showSaving(); showToast('Añadido'); loadAgenda();
+}
+async function loadAgenda() {
+  const{data}=await sb.from('agenda').select('*').order('fecha',{ascending:true});
+  const el=document.getElementById('agenda-list');
+  if(!data||!data.length){el.innerHTML=empty('◷','La agenda está vacía.');return;}
+  const tp={tarea:'gray',publicacion:'orange',evento:'purple',compras:'green',nota:'blue'};
+  el.innerHTML=data.map(i=>`<div class="item-card"><div class="item-head"><div><div class="item-meta">${fmt(i.fecha)}</div><div class="item-name" style="margin-top:3px;">${i.descripcion}</div></div><div style="display:flex;flex-direction:column;align-items:flex-end;gap:8px;">${pill(i.tipo,tp[i.tipo]||'gray')}<button class="btn btn-ghost" onclick="del('agenda',${i.id},loadAgenda)">Eliminar</button></div></div></div>`).join('');
+}
+
+async function savePlan() {
+  const c=document.getElementById('pl-contenido').value.trim(); if(!c)return;
+  await sb.from('plan_semanal').insert({dia:document.getElementById('pl-dia').value,tipo:document.getElementById('pl-tipo').value,contenido:c});
+  document.getElementById('pl-contenido').value=''; showSaving(); showToast('Añadido al plan'); loadPlan();
+}
+async function loadPlan() {
+  const{data}=await sb.from('plan_semanal').select('*').order('created_at',{ascending:false});
+  const el=document.getElementById('plan-list');
+  if(!data||!data.length){el.innerHTML=empty('▦','El plan está vacío. Añade tu primer contenido.');return;}
+  const tp={reel:'orange',post:'blue',story:'green',evento:'purple'};
+  const tl={reel:'Reel',post:'Post',story:'Historia',evento:'Evento'};
+  const dias=['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo'];
+  const grouped={};
+  dias.forEach(d=>{grouped[d]=data.filter(i=>i.dia===d);});
+  el.innerHTML=dias.filter(d=>grouped[d].length>0).map(d=>`<div style="margin-bottom:16px;"><div style="font-size:11px;font-weight:500;color:var(--text-3);text-transform:uppercase;letter-spacing:0.07em;margin-bottom:8px;padding-bottom:6px;border-bottom:1px solid var(--border-2);">${d}</div>${grouped[d].map(i=>`<div class="item-card" style="margin-bottom:6px;"><div class="item-head"><div class="item-name">${i.contenido}</div><div style="display:flex;align-items:center;gap:8px;">${pill(tl[i.tipo]||i.tipo,tp[i.tipo]||'gray')}<button class="btn btn-ghost" onclick="del('plan_semanal',${i.id},loadPlan)">×</button></div></div></div>`).join('')}</div>`).join('');
+}
+
+async function saveRecetaHecha() {
+  const n=document.getElementById('rh-nombre').value.trim(); if(!n)return;
+  await sb.from('recetas_hechas').insert({nombre:n,fecha:document.getElementById('rh-fecha').value||null,publicada:document.getElementById('rh-publicada').value==='si',notas:document.getElementById('rh-notas').value.trim()});
+  ['rh-nombre','rh-notas'].forEach(id=>document.getElementById(id).value='');
+  showSaving(); showToast('Receta guardada'); loadRecetasHechas(); loadResumen();
+}
+async function loadRecetasHechas() {
+  const{data}=await sb.from('recetas_hechas').select('*').order('created_at',{ascending:false});
+  const el=document.getElementById('recetas-hechas-list');
+  if(!data||!data.length){el.innerHTML=empty('🍳','Aún no hay recetas guardadas.');return;}
+  el.innerHTML=data.map(r=>`<div class="item-card"><div class="item-head"><div><div class="item-name">${r.nombre}</div>${r.fecha?`<div class="item-meta">${fmt(r.fecha)}</div>`:''}</div>${r.publicada?pill('Publicada en IG','green'):pill('Sin publicar','gray')}</div>${r.notas?`<div class="item-body">${r.notas}</div>`:''}<div class="item-actions"><button class="btn btn-ghost" onclick="del('recetas_hechas',${r.id},loadRecetasHechas)">Eliminar</button></div></div>`).join('');
+}
+
+async function saveRecetaPendiente() {
+  const n=document.getElementById('rp-nombre').value.trim(); if(!n)return;
+  await sb.from('recetas_pendientes').insert({nombre:n,notas:document.getElementById('rp-notas').value.trim()});
+  ['rp-nombre','rp-notas'].forEach(id=>document.getElementById(id).value='');
+  showSaving(); showToast('Idea guardada'); loadRecetasPendientes(); loadResumen();
+}
+async function loadRecetasPendientes() {
+  const{data}=await sb.from('recetas_pendientes').select('*').order('created_at',{ascending:false});
+  const el=document.getElementById('recetas-pendientes-list');
+  if(!data||!data.length){el.innerHTML=empty('💡','Aún no hay ideas guardadas.');return;}
+  el.innerHTML=data.map(r=>`<div class="item-card"><div class="item-head"><div class="item-name">${r.nombre}</div>${pill('Por hacer','orange')}</div>${r.notas?`<div class="item-body">${r.notas}</div>`:''}<div class="item-actions"><button class="btn btn-secondary btn-sm" onclick="marcarHecha(${r.id},'${r.nombre.replace(/'/g,"\\'")}')">✓ Marcar como hecha</button><button class="btn btn-ghost" onclick="del('recetas_pendientes',${r.id},loadRecetasPendientes)">Eliminar</button></div></div>`).join('');
+}
+async function marcarHecha(id,nombre) {
+  await sb.from('recetas_hechas').insert({nombre,publicada:false});
+  await sb.from('recetas_pendientes').delete().eq('id',id);
+  showToast('¡Movida a recetas hechas!'); loadRecetasPendientes(); loadResumen();
+}
+
+async function saveGuion() {
+  const t=document.getElementById('gu-titulo').value.trim(); if(!t)return;
+  await sb.from('guiones').insert({titulo:t,texto:document.getElementById('gu-texto').value.trim()});
+  ['gu-titulo','gu-texto'].forEach(id=>document.getElementById(id).value='');
+  showSaving(); showToast('Guión guardado'); loadGuiones(); loadResumen();
+}
+async function loadGuiones() {
+  const{data}=await sb.from('guiones').select('*').order('created_at',{ascending:false});
+  const el=document.getElementById('guiones-list');
+  if(!data||!data.length){el.innerHTML=empty('🎙','Aún no hay guiones guardados.');return;}
+  el.innerHTML=data.map(g=>`<div class="item-card"><div class="item-head"><div><div class="item-name">${g.titulo}</div><div class="item-meta">${fmt(g.created_at)}</div></div>${pill('Guión','purple')}</div>${g.texto?`<div class="guion-preview">${g.texto}</div><div class="guion-full" id="gf-${g.id}">${g.texto}</div>`:''}<div class="item-actions">${g.texto?`<button class="btn btn-secondary btn-sm" onclick="toggleGuion(${g.id})">Ver completo</button>`:''}<button class="btn btn-ghost" onclick="del('guiones',${g.id},loadGuiones)">Eliminar</button></div></div>`).join('');
+}
+function toggleGuion(id) { const e=document.getElementById('gf-'+id); e.style.display=e.style.display==='block'?'none':'block'; }
+
+async function saveRestaurante() {
+  const n=document.getElementById('re-nombre').value.trim(); if(!n)return;
+  await sb.from('restaurantes').insert({nombre:n,ciudad:document.getElementById('re-ciudad').value.trim(),tipo_cocina:document.getElementById('re-tipo').value.trim(),estado:document.getElementById('re-estado').value,notas:document.getElementById('re-notas').value.trim()});
+  ['re-nombre','re-ciudad','re-tipo','re-notas'].forEach(id=>document.getElementById(id).value='');
+  showSaving(); showToast('Restaurante guardado'); loadRestaurantes(); loadResumen();
+}
+function filterResto(f,btn) { restoFilter=f; document.querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active')); btn.classList.add('active'); loadRestaurantes(); }
+async function loadRestaurantes() {
+  let q=sb.from('restaurantes').select('*').order('created_at',{ascending:false});
+  if(restoFilter!=='todos') q=q.eq('estado',restoFilter);
+  const{data}=await q;
+  const el=document.getElementById('restaurantes-list');
+  if(!data||!data.length){el.innerHTML=empty('📍','No hay restaurantes en esta categoría.');return;}
+  const ep={pendiente:'orange',visitado:'blue',publicado:'green'};
+  const el2={pendiente:'Por probar',visitado:'Visitado',publicado:'Publicado en IG'};
+  document.getElementById('restaurantes-list').innerHTML=data.map(r=>`<div class="item-card"><div class="item-head"><div><div class="item-name">${r.nombre}</div><div class="item-meta">${[r.ciudad,r.tipo_cocina].filter(Boolean).join(' · ')}</div></div>${pill(el2[r.estado]||r.estado,ep[r.estado]||'gray')}</div>${r.notas?`<div class="item-body">${r.notas}</div>`:''}<div class="item-actions">${r.estado==='pendiente'?`<button class="btn btn-secondary btn-sm" onclick="updateResto(${r.id},'visitado')">Marcar visitado</button>`:''}${r.estado==='visitado'?`<button class="btn btn-secondary btn-sm" onclick="updateResto(${r.id},'publicado')">Marcar publicado</button>`:''}<button class="btn btn-ghost" onclick="del('restaurantes',${r.id},loadRestaurantes)">Eliminar</button></div></div>`).join('');
+}
+async function updateResto(id,estado) { await sb.from('restaurantes').update({estado}).eq('id',id); showToast('Estado actualizado'); loadRestaurantes(); }
+
+async function saveEvento() {
+  const n=document.getElementById('ev-nombre').value.trim(); if(!n)return;
+  await sb.from('eventos').insert({nombre:n,fecha:document.getElementById('ev-fecha').value||null,estado:document.getElementById('ev-estado').value,descripcion:document.getElementById('ev-desc').value.trim()});
+  ['ev-nombre','ev-fecha','ev-desc'].forEach(id=>document.getElementById(id).value='');
+  showSaving(); showToast('Evento guardado'); loadEventos(); loadResumen();
+}
+async function loadEventos() {
+  const{data}=await sb.from('eventos').select('*').order('fecha',{ascending:true});
+  const el=document.getElementById('eventos-list');
+  if(!data||!data.length){el.innerHTML=empty('✦','Aún no hay eventos planificados.');return;}
+  const ep={idea:'gray',planificando:'yellow',confirmado:'blue',realizado:'green'};
+  const el2={idea:'Idea',planificando:'Planificando',confirmado:'Confirmado',realizado:'Realizado'};
+  el.innerHTML=data.map(ev=>`<div class="item-card"><div class="item-head"><div><div class="item-name">${ev.nombre}</div>${ev.fecha?`<div class="item-meta">${fmt(ev.fecha)}</div>`:''}</div>${pill(el2[ev.estado]||ev.estado,ep[ev.estado]||'gray')}</div>${ev.descripcion?`<div class="item-body">${ev.descripcion}</div>`:''}<div class="item-actions"><button class="btn btn-ghost" onclick="del('eventos',${ev.id},loadEventos)">Eliminar</button></div></div>`).join('');
+}
+
+async function del(table,id,callback) {
+  if(!confirm('¿Eliminar este elemento?')) return;
+  await sb.from(table).delete().eq('id',id);
+  showToast('Eliminado'); callback(); loadResumen();
+}
+
+document.addEventListener('DOMContentLoaded',()=>{
+  const today=new Date().toISOString().split('T')[0];
+  ['ag-fecha','rh-fecha','ev-fecha'].forEach(id=>{const e=document.getElementById(id);if(e)e.value=today;});
+  loadResumen();
+});
+</script>
+</body>
+</html>
